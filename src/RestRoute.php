@@ -6,7 +6,6 @@ use AdamStipak\Support\Inflector;
 use Nette\Http\UrlScript;
 use Nette\InvalidArgumentException;
 use Nette\Http\IRequest;
-use Nette\InvalidStateException;
 use Nette\SmartObject;
 use Nette\Utils\Strings;
 use Nette\Utils\Validators;
@@ -117,6 +116,12 @@ class RestRoute implements \Nette\Routing\Router {
     $params = [];
     $path = $cleanPath;
     $params['action'] = $this->detectAction($httpRequest);
+
+    // Unsupported HTTP method (HEAD, TRACE, ...): no match, the application answers 404.
+    if ($params['action'] === NULL) {
+      return NULL;
+    }
+
     $frags = explode('/', $path);
 
     if ($this->useURLModuleVersioning) {
@@ -180,6 +185,11 @@ class RestRoute implements \Nette\Routing\Router {
     return array_merge($returnArray, $params);
   }
 
+  /**
+   * @param IRequest $request
+   *
+   * @return string|null Action name, NULL for an unsupported HTTP method.
+   */
   protected function detectAction(IRequest $request): ?string {
     $method = $this->detectMethod($request);
 
@@ -197,7 +207,7 @@ class RestRoute implements \Nette\Routing\Router {
       case 'OPTIONS':
         return 'options';
       default:
-        throw new InvalidStateException('Method ' . $method . ' is not allowed.');
+        return NULL;
     }
   }
 
