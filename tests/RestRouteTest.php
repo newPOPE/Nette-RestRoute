@@ -130,6 +130,29 @@ class RestRouteTest extends \PHPUnit\Framework\TestCase {
   }
 
   /**
+   * @dataProvider getUnsupportedMethods
+   */
+  public function testUnsupportedMethodDoesNotMatch($method, $module, $path) {
+    $route = new RestRoute($module);
+
+    $url = (new UrlScript('http://localhost'))->withPath($path);
+    $request = new Request($url, [], [], [], [], $method);
+
+    $this->assertNull($route->match($request));
+  }
+
+  public static function getUnsupportedMethods() {
+    return [
+      ['HEAD', NULL, '/foo'],
+      ['HEAD', NULL, '/foo/1'],
+      ['HEAD', 'Api', '/api/foo'],
+      ['TRACE', NULL, '/foo'],
+      ['CONNECT', NULL, '/foo'],
+      ['PROPFIND', 'Api', '/api/foo/1'],
+    ];
+  }
+
+  /**
    * @dataProvider getVersions
    */
   public function testModuleVersioning($module, $path, $expectedPresenterName, $expectedUrl) {
